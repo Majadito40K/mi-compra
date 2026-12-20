@@ -17,8 +17,47 @@ nav button[aria-pressed=true]::before{content:"✓ ";color:#c2fa85}
 main:not(.binance) .bc,main.binance .rp{display:none}
 aside section{display:block}aside section>b{display:block;text-align:left;margin-bottom:8px}
 #diff:empty{display:none}#msg{margin-top:14px}
-#remaining[hidden]{display:none}body,input,button{font-family:system-ui,sans-serif}input{min-height:44px}main{padding-bottom:env(safe-area-inset-bottom)}@media(max-width:480px){h1{font-size:25px;margin:20px 0}aside div b{flex-shrink:0;max-width:52%}article,aside{padding:17px}#buy{font-size:19px}button{min-height:44px}}</style>
-<main id="app"><header><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#c2fa85" stroke-width="2"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h5"/></svg>Mi compra<small id="offline">Calculadora</small></header>
+#remaining[hidden]{display:none}body,input,button{font-family:system-ui,sans-serif}input{min-height:44px}main{padding-bottom:env(safe-area-inset-bottom)}@media(max-width:480px){h1{font-size:25px;margin:20px 0}aside div b{flex-shrink:0;max-width:52%}article,aside{padding:17px}#buy{font-size:19px}button{min-height:44px}}
+header{flex-wrap:wrap;gap:8px}header small{order:2}#theme{order:1;margin-left:auto;padding:0 13px;min-height:44px;display:flex;align-items:center;gap:7px;border-radius:24px;background:#e1e8df;color:#153831}
+#theme svg{background:transparent;padding:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+#theme:hover{text-decoration:none;box-shadow:0 0 0 2px #31a678}
+@media(max-width:580px){header small{flex-basis:100%;text-align:right;font-size:12px}h1{margin-top:10px}}
+.dark{color-scheme:dark}
+.dark body{background:#0d1816;color:#eef6f2}
+.dark article{background:#182925}
+.dark small,.dark p,.dark footer,.dark nav button,.dark label span{color:#bcd2ca}
+.dark nav,.dark #theme{background:#223730}
+.dark #theme,.dark #reset,.dark a{color:#c2fa85}
+.dark nav button:hover{background:#324c43}
+.dark nav button[aria-pressed=true]{background:#c2fa85;color:#103f36}
+.dark nav button[aria-pressed=true]::before{color:inherit}
+.dark label span{background:#101f1c;border-color:#416257}
+.dark input{color:#f6fffb}
+.dark aside{background:#10392f}
+#bmsg{color:#cfe4dc}
+html:not(.dark) .sun,.dark .moon{display:none}
+</style>
+<script>
+const systemDark=matchMedia('(prefers-color-scheme: dark)');
+let choice;
+try{choice=localStorage.getItem('miCompra.theme')}catch{}
+function renderTheme(){
+const dark=choice?choice==='dark':systemDark.matches;
+document.documentElement.classList.toggle('dark',dark);
+const meta=document.querySelector('meta[name="theme-color"]');
+if(meta)meta.content=dark?'#0d1816':'#f3f5ef';
+}
+renderTheme();
+systemDark.addEventListener('change',renderTheme);
+</script>
+<main id="app"><header><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#c2fa85" stroke-width="2"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h5"/></svg>Mi compra<small id="offline">Calculadora</small><button id="theme" type="button"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg><span class="moon">Modo oscuro</span><span class="sun">Modo claro</span></button></header>
+<script>
+document.getElementById('theme').onclick=()=>{
+choice=document.documentElement.classList.contains('dark')?'light':'dark';
+try{localStorage.setItem('miCompra.theme',choice)}catch{}
+renderTheme()
+};
+</script>
 <h1>¿Cuántos bolivianos necesito?</h1>
 <nav aria-label="Tarjeta de pago"><button id="red" aria-pressed="true">RedotPay</button><button id="bin" aria-pressed="false">Binance Card</button></nav>
 <section><article>
