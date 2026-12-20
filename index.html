@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi compra · Amazon en bolivianos</title>
+<meta name="theme-color" content="#103f36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi compra">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:#153831;font:16px "Segoe UI",sans-serif}main{width:min(930px,92%);margin:7vh auto}header{display:flex;align-items:center;gap:12px;font-weight:700}svg{background:#154c41;border-radius:13px;padding:9px}small{margin-left:auto;font-weight:500;color:#48645b}h1{font-size:clamp(29px,5vw,43px);letter-spacing:-1.5px;margin:32px 0 22px}section{display:grid;grid-template-columns:1fr 1fr;gap:18px}article,aside{padding:clamp(20px,3vw,34px);border-radius:24px;background:white}aside{background:#103f36;color:white;display:flex;flex-direction:column}label{display:block;font-weight:600;font-size:15px}label+label{margin-top:19px}label span{display:flex;align-items:center;background:#f6f8f5;border:1px solid #dae3dc;border-radius:12px;margin-top:6px;padding:0 15px;color:#537168;white-space:nowrap}span:focus-within{outline:2px solid #31a678}input{width:100%;min-width:0;background:none;border:none;outline:none;font:600 21px "Segoe UI";padding:11px 0;color:#133e34}p,footer{font-size:14px;line-height:1.5;color:#506961}p{margin:10px 0 0}footer{margin:18px 6px}strong{display:block;color:#c2fa85;font-size:clamp(32px,4vw,44px);letter-spacing:-1px;overflow-wrap:anywhere;margin:5px 0 18px}div{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:8px 0;color:#cfe4dc;font-size:15px}b{color:white;text-align:right;overflow-wrap:anywhere}hr{width:100%;border:none;border-top:1px solid #ffffff38;margin:16px 0}#msg{background:#ffffff10;border-radius:12px;padding:14px;color:#e1f5ea;margin-top:auto}#buy{font-size:22px;color:#c2fa85}button{border:none;background:transparent;color:#196c53;font:600 14px "Segoe UI";cursor:pointer;padding:16px 0 0}button:hover{text-decoration:underline}@media(max-width:730px){section{grid-template-columns:1fr}main{margin:24px auto}#msg{margin-top:18px}}
+
+nav{display:flex;background:#e1e8df;border-radius:16px;padding:5px;gap:5px;margin-bottom:20px}
+nav button{flex:1;border-radius:12px;padding:13px 4px;font-size:16px;color:#36564d}
+nav button:hover{background:#fff9;text-decoration:none}
+nav button[aria-pressed=true]{background:#103f36;color:white}
+nav button[aria-pressed=true]::before{content:"✓ ";color:#c2fa85}
+main:not(.binance) .bc,main.binance .rp{display:none}
+aside section{display:block}aside section>b{display:block;text-align:left;margin-bottom:8px}
+#diff:empty{display:none}#msg{margin-top:14px}
+#remaining[hidden]{display:none}body,input,button{font-family:system-ui,sans-serif}input{min-height:44px}main{padding-bottom:env(safe-area-inset-bottom)}@media(max-width:480px){h1{font-size:25px;margin:20px 0}aside div b{flex-shrink:0;max-width:52%}article,aside{padding:17px}#buy{font-size:19px}button{min-height:44px}}</style>
+<main id="app"><header><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#c2fa85" stroke-width="2"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h5"/></svg>Mi compra<small id="offline">Calculadora</small></header>
+<h1>¿Cuántos bolivianos necesito?</h1>
+<nav aria-label="Tarjeta de pago"><button id="red" aria-pressed="true">RedotPay</button><button id="bin" aria-pressed="false">Binance Card</button></nav>
+<section><article>
+<label>Total final en Amazon<span><input inputmode="decimal" value="10" maxlength="14">USD</span></label>
+<label>Precio de compra en Binance<span><input inputmode="decimal" value="12" maxlength="14">Bs / USDT</span></label>
+<label class="rp">Comisión de RedotPay<span><input inputmode="decimal" value="1" maxlength="14">%</span></label>
+<label class="rp">Comisión de retiro por la red BNB<span><input inputmode="decimal" value="0,01" maxlength="14">USDT</span></label>
+<p class="rp">Mínimo de envío de 5 USDT, incluida la comisión. Se supone que partes de saldo cero.</p>
+<label class="bc" style="margin-top:16px">Binance Card · conversión de USDT<span><input inputmode="decimal" value="0,9" maxlength="14">%</span></label><p>Se incluyen 0,07 USDT por cada compra P2P, como estimación fija.</p><button id="reset">Nueva compra ↗</button>
+</article>
+<aside aria-live="polite"><section class="rp"><b>RedotPay</b><span id="title"></span><strong id="total"></strong>
+<div>Total a comprar en Binance <b id="buy"></b></div><hr>
+<div>Compra en Amazon <b id="price"></b></div>
+<div>Comisión de uso de tarjeta <b id="card"></b></div>
+<div>Comisión de retiro <b id="fee"></b></div>
+<div>Comisión de compra P2P <b>0,07 USDT</b></div>
+<hr>
+<div>Saldo necesario en RedotPay <b id="net"></b></div>
+<div id="remaining" hidden>Saldo después de pagar <b id="left"></b></div>
+<div style="color:white;font-weight:600">Costo de la compra con comisiones <b id="cost" style="color:#c2fa85"></b></div><p id="msg"></p></section>
+<section class="bc"><b>Binance Card</b>Presupuesto para la compra<strong id="bt"></strong><div>Compra en Amazon <b id="bp"></b></div><div>Comisión de conversión <b id="bc"></b></div><div>Comisión de compra P2P <b>0,07 USDT</b></div><div>Total a comprar en Binance <b id="bn"></b></div><p id="bmsg"></p></section><div id="diff" style="color:#c2fa85"></div></aside></section>
+<footer><span class="bc">Binance Card supone un pago en USD desde Binance, sin retiro. Verifica el porcentaje en tu cuenta y las <a href="https://www.binance.com/en/support/faq/detail/f34b3138d61a4f79b594bb7290ac09b3">tarifas del programa global</a>. La disponibilidad depende del país.<br></span>Se supone que 1 USDT equivale a 1 USD, que la tarjeta cobra el porcentaje sobre la compra y que el retiro cuesta una cantidad fija en USDT. Se redondean hacia arriba la comisión de tarjeta y el presupuesto en Bs a dos decimales. El precio y el porcentaje se guardan en este navegador.</footer></main>
+<script>
+const fields=[...document.querySelectorAll('input')], put=(id,v)=>document.getElementById(id).textContent=v;
+const S=100000000n, cent=S/100n;
+function parse(t){t=t.trim().replace(',','.');if(!/^(?:\d+\.?\d{0,8}|\.\d{1,8})$/.test(t))return null;
+let [a,b='']=t.split('.');return BigInt(a+b.padEnd(8,'0'))}
+function fmt(n){return (n/S)+','+(n%S).toString().padStart(8,'0').replace(/0{1,6}$/,'').padEnd(2,'0')}
+const up=(n,d)=>(n+d-1n)/d*cent;
+function update(){document.getElementById('remaining').hidden=true;
+const p=7n*cent; let [a,r,c,f,b]= fields.map(x=>parse(x.value)),pending=!fields[3].value.trim();
+for(let k of ['bt','bc','bn','diff'])put(k,k==='diff'?'':'—');
+let bin;
+put('bp',a?fmt(a)+' USD':'—');
+put('bmsg',a&&r&&b!==null?'Puedes pagar desde tu saldo de Binance sin realizar un retiro.':'Revisa el monto, la cotización y el porcentaje de conversión.');
+if(a&&r&&b!==null){
+let charge=up(a*b,100n*S*cent);
+bin=up((a+charge+p)*r,S*cent);
+put('bt','Bs '+fmt(bin));put('bc',fmt(charge)+' USDT');put('bn',fmt(a+charge+p)+' USDT')
+}
+put('title',pending?'Subtotal sin retiro':'Presupuesto para el envío');
+if(!a||!r||c===null||(!pending&&f===null)){
+for(let k of ['total','buy','price','card','net','fee','extra','left','cost'])put(k,'—');
+put('msg','Ingresa un monto y un precio mayores que cero. Usa números sin separador de miles y hasta 8 decimales.');return}
+try{localStorage.setItem('miCompra.v1',JSON.stringify([fields[1].value,fields[2].value]))}catch{}
+let card=up(a*c,100n*S*cent),net=a+card,cost=net+(f??0n),buy=!pending&&cost<5n*S?5n*S:cost;
+const bs=x=>'Bs '+fmt(up(x*r,S*cent)),us=x=>fmt(x)+' USDT';
+if(!pending&&bin!=null){
+let d=up((cost+p)*r,S*cent)-bin;
+put('diff',d===0n?'Ambas cuestan lo mismo.':(d>0n?'Binance Card':'RedotPay')+' te ahorra Bs '+fmt(d>0n?d:-d)+'.')
+}
+document.getElementById('remaining').hidden=pending||buy<=cost;put('left',pending?'—':us(buy-cost));put('cost',pending?'—':bs(cost+p));put('total',bs(buy+p));put('buy',pending?'Pendiente':us(buy+p));put('price',fmt(a)+' USD');put('card',us(card));put('net',us(net));put('fee',pending?'Pendiente':us(f));
+put('msg',pending?'Falta la tarifa de retiro para calcular cuánto comprar.':(buy>cost?'Se aplica el mínimo de envío. ':'')+'Envía '+us(buy)+'. Deben llegar '+us(buy-f)+' a RedotPay.')}
+try{let saved=JSON.parse(localStorage.getItem('miCompra.v1'));if(saved)[fields[1].value,fields[2].value]=saved}catch{}
+function selectCard(binance){
+document.getElementById('app').className=binance?'binance':'';
+for(const id of ['red','bin'])document.getElementById(id).setAttribute('aria-pressed',String((id==='bin')===binance));
+}
+document.getElementById('red').onclick=()=>selectCard(false);
+document.getElementById('bin').onclick=()=>selectCard(true);
+fields.forEach(x=>x.oninput=update);
+document.getElementById('reset').onclick=()=>{selectCard(false);fields[0].value='';fields[0].focus();update()};update()
+</script><script>
+if('serviceWorker' in navigator && location.protocol==='https:'){
+navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>put('offline','Disponible sin conexión')).catch(()=>put('offline','Solo en línea'))
+}
+</script></html>
+
+
+
+
+
+
+
