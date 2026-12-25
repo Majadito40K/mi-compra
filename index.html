@@ -42,7 +42,7 @@ html:not(.dark) .sun,.dark .moon{display:none}
 #refresh svg{width:18px;height:18px;background:none;padding:0;border-radius:0}
 .dark #refresh{color:#c2fa85}#refresh:hover{background:#76ad8025}
 #refresh:disabled{opacity:.55;cursor:wait}
-@media(prefers-reduced-motion:no-preference){#refresh:disabled svg{animation:spin 1s linear infinite}}@keyframes spin{to{transform:rotate(360deg)}}</style>
+#refresh svg{transform-origin:center}#refresh:disabled{opacity:.85}</style>
 <script>
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
 let choice;
@@ -142,7 +142,8 @@ function quote(){
  const active=$('app').classList.contains('binance'),q=active?bq:rq;
  const five=ref?.prices;
  if(automatic)fields[1].value=ref?fmt(ref.price):'';
- const stamp=!automatic?'Precio manual':ref?(five?'Última actualización · ':'Referencia de respaldo · ')+ref.updated:loading?'Actualizando…':'Sin cotización · Ingresa el precio';
+ const stamp=!automatic?'Precio manual':loading?'Actualizando…':ref?(five?'Última consulta · ':'Respaldo · Consulta ')+ref.checked:'Sin cotización · Ingresa el precio';
+ $('stamp').title=automatic&&ref?'Hora de la cotización en Bolivia · '+ref.updated:'';
  if($('stamp').textContent!==stamp)put('stamp',stamp);
  $('refresh').disabled=loading;
  return {active,rq,bq,red}
@@ -151,6 +152,11 @@ async function refresh(manual=false){
  if(manual)automatic=true;
  if(loading||!automatic)return;
  loading=true;last=Date.now();update();
+ const icon=$('refresh').querySelector('svg');
+ const turn=720;
+ const spin=icon.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?
+ icon.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:turn,iterations:Infinity,easing:'linear'}):null;
+
  const read=async url=>{
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'});
  if(!r.ok)throw Error();return r.json()
@@ -165,7 +171,14 @@ async function refresh(manual=false){
  if(!(d.ask>0)||Math.abs(Date.now()-d.time*1000)>600000)throw Error();
  ref={price:parse(String(d.ask)),updated:new Date(d.time*1000).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/La_Paz'})}
  }catch{ref=null}
- }finally{loading=false;update()}
+ }finally{
+ if(ref)ref.checked=new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'America/La_Paz'});
+ if(spin){
+  spin.effect.updateTiming({iterations:Math.max(1,Math.ceil((spin.currentTime||0)/turn))});
+  await spin.finished.catch(()=>{});
+ }
+ loading=false;update()
+ }
 }
 $('refresh').onclick=()=>refresh(true);
 fields[1].oninput=()=>{automatic=false;update()};
