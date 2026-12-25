@@ -44,7 +44,7 @@ html:not(.dark) .sun,.dark .moon{display:none}
 #refresh:disabled{opacity:.55;cursor:wait}
 #refresh svg{transform-origin:center}#refresh:disabled{opacity:.85}
 nav{position:relative;isolation:isolate}
-nav::before{content:"";position:absolute;inset:5px auto 5px 5px;width:calc((100% - 15px)/2);border-radius:12px;background:#103f36;transition:transform .28s cubic-bezier(.22,.8,.25,1);pointer-events:none}
+nav::before{content:"";position:absolute;inset:5px auto 5px 5px;width:calc((100% - 15px)/2);border-radius:12px;background:#103f36;transition:transform .31s cubic-bezier(.22,.8,.25,1);pointer-events:none}
 .dark nav::before{background:#c2fa85}
 .binance nav::before{transform:translateX(calc(100% + 5px))}
 nav button{position:relative;z-index:1;min-width:0;transition:color .2s}
@@ -67,6 +67,9 @@ summary{cursor:pointer;font-size:14px;padding:4px 0}
 summary b{display:block;text-align:left;font-size:17px;margin:3px 0 0 18px}
 dialog #clearLog,dialog details button{color:#a13428}
 .dark dialog #clearLog,.dark dialog details button{color:#ffa89b}
+header{position:relative}#offline{margin-left:auto;color:#c75000;padding:0;width:40px;height:44px}#offline svg{padding:0;background:none;border-radius:0;vertical-align:middle}.dark #offline{color:#ffab57}#offline:not([hidden])~#theme{margin-left:0}
+#netHint{position:absolute;top:100%;right:0;max-width:280px;background:#233d36;color:white;border-radius:12px;font:500 14px/1.4 system-ui;padding:12px;z-index:5}
+@media(max-width:380px){header{gap:4px}#theme{padding:0 8px;font-size:13px}header>svg{width:34px;height:34px;padding:6px}}
 </style>
 <script>
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
@@ -81,7 +84,7 @@ if(meta)meta.content=dark?'#0d1816':'#f3f5ef';
 renderTheme();
 systemDark.addEventListener('change',renderTheme);
 </script>
-<main id="app"><header><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#c2fa85" stroke-width="2"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h5"/></svg>MiCOMPRA<small id="offline">Calculadora</small><button id="theme" type="button"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg><span class="moon">Modo oscuro</span><span class="sun">Modo claro</span></button></header>
+<main id="app"><header><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#c2fa85" stroke-width="2"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 15h5"/></svg>MiCOMPRA<button type="button" id="offline" hidden aria-label="Sin conexión a internet" aria-expanded="false" aria-controls="netHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2 2l20 20M2 8q1.3-1.2 3-2M9 4.4Q16 3 22 8M5 12q2-2 5-2.5M14 9.5q3 .5 5 2.5M8.5 16q3.5-3 7 0M12 20h.01"/></svg></button><span id="netHint" hidden>Sin conexión a internet. Ingresa el precio del USDT manualmente.</span><button id="theme" type="button"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 14A9.5 9.5 0 0 1 10 3 9.5 9.5 0 1 0 21 14Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg><span class="moon">Modo oscuro</span><span class="sun">Modo claro</span></button></header>
 <script>
 document.getElementById('theme').onclick=()=>{
 choice=document.documentElement.classList.contains('dark')?'light':'dark';
@@ -223,50 +226,79 @@ function quote(){
  const active=$('app').classList.contains('binance'),q=active?bq:rq;
  const five=ref?.prices;
  if(automatic)fields[1].value=ref?fmt(ref.price):'';
- const stamp=!automatic?'Precio manual':loading?'Actualizando…':ref?(five?'Última consulta · ':'Respaldo · Consulta ')+ref.checked:'Sin cotización · Ingresa el precio';
+ const stamp=!automatic?'Precio manual':!navigator.onLine?'Sin conexión · Ingresa el precio':loading?'Actualizando…':ref?(five?'Última consulta · ':'Respaldo · Consulta ')+ref.checked:'Sin cotización · Ingresa el precio';
  $('stamp').title=automatic&&ref?'Hora de la cotización en Bolivia · '+ref.updated:'';
  if($('stamp').textContent!==stamp)put('stamp',stamp);
- $('refresh').disabled=loading;
+ $('refresh').disabled=loading||!navigator.onLine;
  return {active,rq,bq,red}
+}
+let current=null;
+function stopSync(){
+ if(current){current.cancel.abort();current.spin?.cancel();current=null}
+ loading=false
 }
 async function refresh(manual=false){
  if(manual)automatic=true;
- if(loading||!automatic)return;
+ if(loading||!automatic||!navigator.onLine)return;
+ const job=current={cancel:new AbortController()};
  loading=true;last=Date.now();update();
  const icon=$('refresh').querySelector('svg');
  const turn=720;
- const spin=icon.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?
+ const spin=job.spin=icon.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?
  icon.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:turn,iterations:Infinity,easing:'linear'}):null;
 
  const read=async url=>{
- const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'});
- if(!r.ok)throw Error();return r.json()
+ const controller=new AbortController();
+ const abort=()=>controller.abort();
+ job.cancel.signal.addEventListener('abort',abort);
+ const timer=setTimeout(abort,15000);
+ try{
+ const r=await fetch(url,{cache:'no-store',signal:controller.signal,referrerPolicy:'no-referrer'});
+ if(!r.ok)throw Error();return await r.json()
+ }finally{clearTimeout(timer);job.cancel.signal.removeEventListener('abort',abort)}
  };
  try{
  const data=await read('https://micompra-p2p.jhonny-lora-justiniano.workers.dev/offers');
- if(Math.abs(Date.now()-data.time)>180000)throw Error();
+ if(job!==current)return; if(Math.abs(Date.now()-data.time)>180000)throw Error();
  ref={price:average(data.prices),prices:data.prices,updated:data.updated};
  }catch{
  try{
- const d=await read('https://criptoya.com/api/binancep2p/USDT/BOB/0');
- if(!(d.ask>0)||Math.abs(Date.now()-d.time*1000)>600000)throw Error();
+ if(job!==current)return;const d=await read('https://criptoya.com/api/binancep2p/USDT/BOB/0');
+ if(job!==current)return;if(!(d.ask>0)||Math.abs(Date.now()-d.time*1000)>600000)throw Error();
  ref={price:parse(String(d.ask)),updated:new Date(d.time*1000).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/La_Paz'})}
- }catch{ref=null}
+ }catch{if(job===current)ref=null}
  }finally{
- if(ref)ref.checked=new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'America/La_Paz'});
+ if(job!==current)return; if(ref)ref.checked=new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'America/La_Paz'});
  if(spin){
   spin.effect.updateTiming({iterations:Math.max(1,Math.ceil((spin.currentTime||0)/turn))});
   await spin.finished.catch(()=>{});
  }
- loading=false;update()
+ if(job===current){current=null;loading=false;update()}
  }
 }
 $('refresh').onclick=()=>refresh(true);
-fields[1].oninput=()=>{automatic=false;update()};
+fields[1].oninput=()=>{automatic=false;stopSync();update()};
 function check(){if(!document.hidden&&automatic&&Date.now()-last>=60000)refresh()}
 document.addEventListener('visibilitychange',check);
 setInterval(check,5000);
-function startPurchase(){put('saveStatus','');if($('logDialog').open)$('logDialog').close();
+function hint(show){
+ $('netHint').hidden=!show;$('offline').setAttribute('aria-expanded',String(show))
+}
+const offline=$('offline');
+offline.hidden=navigator.onLine;
+offline.onclick=()=>hint($('netHint').hidden);
+offline.onpointerenter=e=>{if(e.pointerType==='mouse')hint(true)};
+offline.onpointerleave=e=>{if(e.pointerType==='mouse')hint(false)};
+offline.onblur=()=>hint(false);
+document.addEventListener('pointerdown',e=>{if(!offline.contains(e.target))hint(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hint(false)});
+function connection(){
+ offline.hidden=navigator.onLine;hint(false);stopSync();ref=null;update();
+ if(navigator.onLine&&automatic)refresh()
+}
+window.addEventListener('online',connection);
+window.addEventListener('offline',connection);
+function startPurchase(){stopSync();offline.hidden=navigator.onLine;put('saveStatus','');if($('logDialog').open)$('logDialog').close();
  fields.forEach(field=>field.value=field.defaultValue);
  selectCard(false);automatic=true;ref=null;update();refresh()
 }
@@ -274,7 +306,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted)startPurchase()});
 startPurchase()
 </script><script>
 if('serviceWorker' in navigator && location.protocol==='https:'){
-navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>put('offline','Disponible sin conexión')).catch(()=>put('offline','Solo en línea'))
+navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Caché sin conexión no disponible'))
 }
 </script></html>
 
