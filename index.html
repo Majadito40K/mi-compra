@@ -13,7 +13,7 @@ nav{display:flex;background:#e1e8df;border-radius:16px;padding:5px;gap:5px;margi
 nav button{flex:1;border-radius:12px;padding:13px 4px;font-size:16px;color:#36564d}
 nav button:hover{background:#fff9;text-decoration:none}
 nav button[aria-pressed=true]{background:#103f36;color:white}
-nav button[aria-pressed=true]::before{content:"✓ ";color:#c2fa85}
+
 main:not(.binance) .bc,main.binance .rp{display:none}
 aside section{display:block}aside section>b{display:block;text-align:left;margin-bottom:8px}
 #diff:empty{display:none}#msg{margin-top:14px}
@@ -30,7 +30,7 @@ header{flex-wrap:wrap;gap:8px}header small{order:2}#theme{order:1;margin-left:au
 .dark #theme,.dark #reset,.dark a{color:#c2fa85}
 .dark nav button:hover{background:#324c43}
 .dark nav button[aria-pressed=true]{background:#c2fa85;color:#103f36}
-.dark nav button[aria-pressed=true]::before{color:inherit}
+
 .dark label span{background:#101f1c;border-color:#416257}
 .dark input{color:#f6fffb}
 .dark aside{background:#10392f}
@@ -40,7 +40,7 @@ html:not(.dark) .sun,.dark .moon{display:none}
 #stamp{margin:0;font-size:13px;font-variant-numeric:tabular-nums}
 #refresh{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;color:#196c53}
 #refresh svg{width:18px;height:18px;background:none;padding:0;border-radius:0}
-.dark #refresh{color:#c2fa85}#refresh:hover{background:#76ad8025}
+.dark #refresh{color:#c2fa85}#refresh:hover{background:radial-gradient(circle,#76ad8025 15.5px,transparent 16px)}#msg:empty,#bmsg:empty{display:none}
 #refresh:disabled{opacity:.55;cursor:wait}
 #refresh svg{transform-origin:center}#refresh:disabled{opacity:.85}</style>
 <script>
@@ -67,25 +67,25 @@ renderTheme()
 <h1>¿Cuántos bolivianos necesito?</h1>
 <nav aria-label="Tarjeta de pago"><button id="red" aria-pressed="true">RedotPay</button><button id="bin" aria-pressed="false">Binance Card</button></nav>
 <section><article>
-<label>Valor de compra<span><input inputmode="decimal" value="10" maxlength="14">USD</span></label>
-<label>Precio del USDT en Binance<span><input inputmode="decimal" placeholder="Precio manual" maxlength="14">Bs / USDT</span></label>
+<label>Valor de compra<span><input autocomplete="off" inputmode="decimal" value="" maxlength="14">USD</span></label>
+<label>Precio del USDT en Binance<span><input autocomplete="off" inputmode="decimal" placeholder="Precio manual" maxlength="14">Bs / USDT</span></label>
 <section id="market"><p id="stamp" role="status"></p><button type="button" id="refresh" aria-label="Actualizar precio" title="Actualizar precio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-3M3 14a9 9 0 0 0 16 3"/></svg></button></section>
-<label class="rp">Comisión de RedotPay<span><input inputmode="decimal" value="1" maxlength="14">%</span></label>
-<label class="rp">Comisión de retiro por la red BNB<span><input inputmode="decimal" value="0,01" maxlength="14">USDT</span></label>
-<p class="rp">Mínimo de envío de 5 USDT, incluida la comisión. Se supone que partes de saldo cero.</p>
-<label class="bc" style="margin-top:16px">Binance Card · conversión de USDT<span><input inputmode="decimal" value="0,9" maxlength="14">%</span></label><p>Se incluyen 0,07 USDT por cada compra P2P, como estimación fija.</p><button id="reset">Nueva compra ↗</button>
+<label class="rp">Comisión de RedotPay<span><input autocomplete="off" inputmode="decimal" value="1" maxlength="14">%</span></label>
+<label class="rp">Comisión de retiro por la red BNB<span><input autocomplete="off" inputmode="decimal" value="0,01" maxlength="14">USDT</span></label>
+
+<label class="bc" style="margin-top:16px">Binance Card · conversión de USDT<span><input autocomplete="off" inputmode="decimal" value="0,9" maxlength="14">%</span></label><p>Binance cobra 0,07 USDT por cada compra P2P.</p><p class="rp">La red BNB permite envíos desde 5 USDT.</p><button id="reset">Nueva compra ↗</button>
 </article>
 <aside aria-live="polite"><section class="rp"><b>RedotPay</b><span id="title"></span><strong id="total"></strong>
 <div>Total a comprar en Binance <b id="buy"></b></div><hr>
 <div>Compra en Amazon <b id="price"></b></div>
 <div>Comisión de uso de tarjeta <b id="card"></b></div>
 <div>Comisión de retiro <b id="fee"></b></div>
-<div>Comisión de compra P2P <b>0,07 USDT</b></div>
+<div>Comisión de compra P2P <b class="p2p">—</b></div>
 <hr>
 <div>Saldo necesario en RedotPay <b id="net"></b></div>
 <div id="remaining" hidden>Saldo después de pagar <b id="left"></b></div>
 <div style="color:white;font-weight:600">Costo de la compra con comisiones <b id="cost" style="color:#c2fa85"></b></div><p id="msg"></p></section>
-<section class="bc"><b>Binance Card</b>Presupuesto para la compra<strong id="bt"></strong><div>Compra en Amazon <b id="bp"></b></div><div>Comisión de conversión <b id="bc"></b></div><div>Comisión de compra P2P <b>0,07 USDT</b></div><div>Total a comprar en Binance <b id="bn"></b></div><p id="bmsg"></p></section><div id="diff" style="color:#c2fa85"></div></aside></section>
+<section class="bc"><b>Binance Card</b>Presupuesto para la compra<strong id="bt"></strong><div>Compra en Amazon <b id="bp"></b></div><div>Comisión de conversión <b id="bc"></b></div><div>Comisión de compra P2P <b class="p2p">—</b></div><div>Total a comprar en Binance <b id="bn"></b></div><p id="bmsg"></p></section><div id="diff" style="color:#c2fa85"></div></aside></section>
 <footer><span class="bc">Binance Card supone un pago en USD desde Binance, sin retiro. Verifica el porcentaje en tu cuenta y las <a href="https://www.binance.com/en/support/faq/detail/f34b3138d61a4f79b594bb7290ac09b3">tarifas del programa global</a>. La disponibilidad depende del país.<br></span>Se supone que 1 USDT equivale a 1 USD, que la tarjeta cobra el porcentaje sobre la compra y que el retiro cuesta una cantidad fija en USDT. Se redondean hacia arriba la comisión de tarjeta y el presupuesto en Bs a dos decimales. El precio es orientativo. Confírmalo en Binance antes de comprar.</footer></main>
 <script>
 const fields=[...document.querySelectorAll('input')], put=(id,v)=>document.getElementById(id).textContent=v;
@@ -97,6 +97,11 @@ const up=(n,d)=>(n+d-1n)/d*cent;
 function update(){const {active,rq,bq,red}=quote();document.getElementById('remaining').hidden=true;
 const p=7n*cent; let [a,r,c,f,b]= fields.map(x=>parse(x.value)),pending=!fields[3].value.trim();
 for(let k of ['bt','bc','bn','diff'])put(k,k==='diff'?'':'—');
+document.querySelectorAll('.p2p').forEach(el=>el.textContent=a?'0,07 USDT':'—');
+if(!fields[0].value.trim()){
+ for(const k of ['total','buy','price','card','net','fee','left','cost','bp'])put(k,'—');
+ put('title','Presupuesto estimado');put('msg','');put('bmsg','');return
+}
 let bin;
 put('bp',a?fmt(a)+' USD':'—');
 put('bmsg',!r?'Ingresa el precio para calcular el total en Bs.':a&&r&&b!==null?'Puedes pagar desde tu saldo de Binance sin realizar un retiro.':'Revisa el monto, la cotización y el porcentaje de conversión.');
@@ -109,7 +114,7 @@ put('title',!r?'Falta el precio en Bs':automatic?'Presupuesto estimado':pending?
 if(!a||c===null||(!pending&&f===null)){
 for(let k of ['total','buy','price','card','net','fee','left','cost'])put(k,'—');
 put('msg',!r?'Ingresa el precio para calcular el total en Bs.':'Ingresa un monto y un precio mayores que cero. Usa números sin separador de miles y hasta 8 decimales.');return}
-try{localStorage.setItem('miCompra.v1',JSON.stringify([fields[1].value,fields[2].value]))}catch{}
+
 let card=up(a*c,100n*S*cent),net=a+card,cost=net+(f??0n),buy=!pending&&cost<5n*S?5n*S:cost;
 const bs=x=>r?'Bs '+fmt(up(x*r,S*cent)):'—',us=x=>fmt(x)+' USDT';
 if(!pending&&bin!=null){
@@ -118,7 +123,7 @@ put('diff',d===0n?'Ambas cuestan lo mismo.':(d>0n?'Binance Card':'RedotPay')+' t
 }
 document.getElementById('remaining').hidden=pending||buy<=cost;put('left',pending?'—':us(buy-cost));put('cost',pending?'—':bs(cost+p));put('total',bs(buy+p));put('buy',pending?'Pendiente':us(buy+p));put('price',fmt(a)+' USD');put('card',us(card));put('net',us(net));put('fee',pending?'Pendiente':us(f));
 put('msg',pending?'Falta la tarifa de retiro para calcular cuánto comprar.':(buy>cost?'Se aplica el mínimo de envío. ':'')+'Envía '+us(buy)+'. Deben llegar '+us(buy-f)+' a RedotPay.')}
-try{let saved=JSON.parse(localStorage.getItem('miCompra.v1'));if(saved)fields[2].value=saved[1]}catch{}
+
 function selectCard(binance){
 document.getElementById('app').className=binance?'binance':'';
 for(const id of ['red','bin'])document.getElementById(id).setAttribute('aria-pressed',String((id==='bin')===binance));
@@ -185,7 +190,12 @@ fields[1].oninput=()=>{automatic=false;update()};
 function check(){if(!document.hidden&&automatic&&Date.now()-last>=60000)refresh()}
 document.addEventListener('visibilitychange',check);
 setInterval(check,5000);
-refresh()
+function startPurchase(){
+ fields.forEach(field=>field.value=field.defaultValue);
+ selectCard(false);automatic=true;ref=null;update();refresh()
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)startPurchase()});
+startPurchase()
 </script><script>
 if('serviceWorker' in navigator && location.protocol==='https:'){
 navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>put('offline','Disponible sin conexión')).catch(()=>put('offline','Solo en línea'))
