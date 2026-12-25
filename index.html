@@ -36,7 +36,13 @@ header{flex-wrap:wrap;gap:8px}header small{order:2}#theme{order:1;margin-left:au
 .dark aside{background:#10392f}
 #bmsg{color:#cfe4dc}
 html:not(.dark) .sun,.dark .moon{display:none}
-#market{display:block;padding:15px;border:1px solid #71988877;margin:14px 0 20px;border-radius:15px}#market strong{color:inherit;font-size:17px;letter-spacing:0;margin:0}#market p{margin:5px 0;font-size:13px;overflow-wrap:anywhere}#market #mean{font-weight:700}#refresh{color:inherit;text-decoration:underline;padding:6px 0}#stamp{font-variant-numeric:tabular-nums}</style>
+#market{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 10px}
+#stamp{margin:0;font-size:13px;font-variant-numeric:tabular-nums}
+#refresh{display:grid;place-items:center;padding:0;width:44px;height:44px;border-radius:50%;color:#196c53}
+#refresh svg{width:18px;height:18px;background:none;padding:0;border-radius:0}
+.dark #refresh{color:#c2fa85}#refresh:hover{background:#76ad8025}
+#refresh:disabled{opacity:.55;cursor:wait}
+@media(prefers-reduced-motion:no-preference){#refresh:disabled svg{animation:spin 1s linear infinite}}@keyframes spin{to{transform:rotate(360deg)}}</style>
 <script>
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
 let choice;
@@ -61,9 +67,9 @@ renderTheme()
 <h1>¿Cuántos bolivianos necesito?</h1>
 <nav aria-label="Tarjeta de pago"><button id="red" aria-pressed="true">RedotPay</button><button id="bin" aria-pressed="false">Binance Card</button></nav>
 <section><article>
-<label>Total final en Amazon<span><input inputmode="decimal" value="10" maxlength="14">USD</span></label>
-<label>Precio de compra en Binance<span><input inputmode="decimal" placeholder="Precio manual" maxlength="14">Bs / USDT</span></label>
-<section id="market"><strong id="offer"></strong><p id="needed"></p><p id="mean"></p><p id="seller"></p><p id="stamp"></p><p id="mode"></p><button type="button" id="refresh">↻ Actualizar precio</button><p>Confirma en Binance el precio y las condiciones del vendedor antes de comprar.</p></section>
+<label>Valor de compra<span><input inputmode="decimal" value="10" maxlength="14">USD</span></label>
+<label>Precio del USDT en Binance<span><input inputmode="decimal" placeholder="Precio manual" maxlength="14">Bs / USDT</span></label>
+<section id="market"><p id="stamp" role="status"></p><button type="button" id="refresh" aria-label="Actualizar precio" title="Actualizar precio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-3M3 14a9 9 0 0 0 16 3"/></svg></button></section>
 <label class="rp">Comisión de RedotPay<span><input inputmode="decimal" value="1" maxlength="14">%</span></label>
 <label class="rp">Comisión de retiro por la red BNB<span><input inputmode="decimal" value="0,01" maxlength="14">USDT</span></label>
 <p class="rp">Mínimo de envío de 5 USDT, incluida la comisión. Se supone que partes de saldo cero.</p>
@@ -80,7 +86,7 @@ renderTheme()
 <div id="remaining" hidden>Saldo después de pagar <b id="left"></b></div>
 <div style="color:white;font-weight:600">Costo de la compra con comisiones <b id="cost" style="color:#c2fa85"></b></div><p id="msg"></p></section>
 <section class="bc"><b>Binance Card</b>Presupuesto para la compra<strong id="bt"></strong><div>Compra en Amazon <b id="bp"></b></div><div>Comisión de conversión <b id="bc"></b></div><div>Comisión de compra P2P <b>0,07 USDT</b></div><div>Total a comprar en Binance <b id="bn"></b></div><p id="bmsg"></p></section><div id="diff" style="color:#c2fa85"></div></aside></section>
-<footer><span class="bc">Binance Card supone un pago en USD desde Binance, sin retiro. Verifica el porcentaje en tu cuenta y las <a href="https://www.binance.com/en/support/faq/detail/f34b3138d61a4f79b594bb7290ac09b3">tarifas del programa global</a>. La disponibilidad depende del país.<br></span>Se supone que 1 USDT equivale a 1 USD, que la tarjeta cobra el porcentaje sobre la compra y que el retiro cuesta una cantidad fija en USDT. Se redondean hacia arriba la comisión de tarjeta y el presupuesto en Bs a dos decimales. El precio y el porcentaje se guardan en este navegador.</footer></main>
+<footer><span class="bc">Binance Card supone un pago en USD desde Binance, sin retiro. Verifica el porcentaje en tu cuenta y las <a href="https://www.binance.com/en/support/faq/detail/f34b3138d61a4f79b594bb7290ac09b3">tarifas del programa global</a>. La disponibilidad depende del país.<br></span>Se supone que 1 USDT equivale a 1 USD, que la tarjeta cobra el porcentaje sobre la compra y que el retiro cuesta una cantidad fija en USDT. Se redondean hacia arriba la comisión de tarjeta y el presupuesto en Bs a dos decimales. El precio es orientativo. Confírmalo en Binance antes de comprar.</footer></main>
 <script>
 const fields=[...document.querySelectorAll('input')], put=(id,v)=>document.getElementById(id).textContent=v;
 const S=100000000n, cent=S/100n;
@@ -136,11 +142,9 @@ function quote(){
  const active=$('app').classList.contains('binance'),q=active?bq:rq;
  const five=ref?.prices;
  if(automatic)fields[1].value=ref?fmt(ref.price):'';
- put('offer',five?'Promedio de 5 ofertas · '+fmt(ref.price)+' Bs':ref?'CriptoYa · referencia individual':loading?'Consultando cinco precios…':'Sin cotización. Escribe un precio manual.');
- put('mean',five?five.map(n=>fmt(parse(String(n)))).join('  ·  '):ref?'No se obtuvieron cinco ofertas. Este valor no es un promedio.':'');
- put('stamp',ref?(five?'Binance P2P vía USDT Bolivia · '+ref.updated+' (Bolivia)':'CriptoYa · '+ref.updated):'');
- put('mode',!automatic?'Usando tu precio manual':loading?'Actualizando…':ref?'Referencia sin filtro de banco ni monto':'');
- put('needed',q?'Para comprar '+fmt(q)+' USDT':'');
+ const stamp=!automatic?'Precio manual':ref?(five?'Última actualización · ':'Referencia de respaldo · ')+ref.updated:loading?'Actualizando…':'Sin cotización · Ingresa el precio';
+ if($('stamp').textContent!==stamp)put('stamp',stamp);
+ $('refresh').disabled=loading;
  return {active,rq,bq,red}
 }
 async function refresh(manual=false){
@@ -159,7 +163,7 @@ async function refresh(manual=false){
  try{
  const d=await read('https://criptoya.com/api/binancep2p/USDT/BOB/0');
  if(!(d.ask>0)||Math.abs(Date.now()-d.time*1000)>600000)throw Error();
- ref={price:parse(String(d.ask)),updated:new Date(d.time*1000).toLocaleTimeString('es-BO')}
+ ref={price:parse(String(d.ask)),updated:new Date(d.time*1000).toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/La_Paz'})}
  }catch{ref=null}
  }finally{loading=false;update()}
 }
