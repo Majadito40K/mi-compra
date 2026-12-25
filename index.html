@@ -42,7 +42,32 @@ html:not(.dark) .sun,.dark .moon{display:none}
 #refresh svg{width:18px;height:18px;background:none;padding:0;border-radius:0}
 .dark #refresh{color:#c2fa85}#refresh:hover{background:radial-gradient(circle,#76ad8025 15.5px,transparent 16px)}#msg:empty,#bmsg:empty{display:none}
 #refresh:disabled{opacity:.55;cursor:wait}
-#refresh svg{transform-origin:center}#refresh:disabled{opacity:.85}</style>
+#refresh svg{transform-origin:center}#refresh:disabled{opacity:.85}
+nav{position:relative;isolation:isolate}
+nav::before{content:"";position:absolute;inset:5px auto 5px 5px;width:calc((100% - 15px)/2);border-radius:12px;background:#103f36;transition:transform .28s cubic-bezier(.22,.8,.25,1);pointer-events:none}
+.dark nav::before{background:#c2fa85}
+.binance nav::before{transform:translateX(calc(100% + 5px))}
+nav button{position:relative;z-index:1;min-width:0;transition:color .2s}
+nav button[aria-pressed],.dark nav button[aria-pressed]{background:transparent}
+@media(prefers-reduced-motion:reduce){nav::before,nav button{transition:none}}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 0;border-top:1px solid #81978a55;padding-top:8px}
+.actions button,dialog button{font:600 14px/1.3 system-ui;padding:6px 0;min-height:44px}
+#reset{flex-shrink:0}#showLog{text-align:right;max-width:55%}
+.dark #showLog,.dark dialog button{color:#c2fa85}
+#saveStatus{font-size:13px;margin:0}
+dialog{width:min(450px,94vw);max-height:82vh;border:none;border-radius:21px;padding:22px;color:#153831;background:white}
+dialog::backdrop{background:#03161199}
+.dark dialog{background:#182925;color:#edf8f1}
+dialog h2{font-size:21px;margin:0;padding-right:40px}
+#closeLog{position:absolute;right:10px;top:10px;width:44px;font-size:26px}
+#entries{display:block;color:inherit;margin-top:18px;line-height:1.5}
+#entries div,#entries b{color:inherit}
+details{border-top:1px solid #81978a55;padding:9px 0}
+summary{cursor:pointer;font-size:14px;padding:4px 0}
+summary b{display:block;text-align:left;font-size:17px;margin:3px 0 0 18px}
+dialog #clearLog,dialog details button{color:#a13428}
+.dark dialog #clearLog,.dark dialog details button{color:#ffa89b}
+</style>
 <script>
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
 let choice;
@@ -73,7 +98,8 @@ renderTheme()
 <label class="rp">Comisión de RedotPay<span><input autocomplete="off" inputmode="decimal" value="1" maxlength="14">%</span></label>
 <label class="rp">Comisión de retiro por la red BNB<span><input autocomplete="off" inputmode="decimal" value="0,01" maxlength="14">USDT</span></label>
 
-<label class="bc" style="margin-top:16px">Binance Card · conversión de USDT<span><input autocomplete="off" inputmode="decimal" value="0,9" maxlength="14">%</span></label><p>Binance cobra 0,07 USDT por cada compra P2P.</p><p class="rp">La red BNB permite envíos desde 5 USDT.</p><button id="reset">Nueva compra ↗</button>
+<label class="bc" style="margin-top:16px">Binance Card · conversión de USDT<span><input autocomplete="off" inputmode="decimal" value="0,9" maxlength="14">%</span></label><p>Binance cobra 0,07 USDT por cada compra P2P.</p><p class="rp">La red BNB permite envíos desde 5 USDT.</p><div class="actions"><button id="reset">Nueva compra ↗</button><button id="showLog" aria-haspopup="dialog">Historial de los últimos 10 pagos</button></div><p id="saveStatus" role="status"></p>
+<dialog id="logDialog" aria-labelledby="logHeading"><h2 id="logHeading">Últimos 10 pagos</h2><button id="closeLog" aria-label="Cerrar historial" autofocus>×</button><p id="logInfo"></p><div id="entries"></div><button id="clearLog">Borrar todo el historial</button></dialog>
 </article>
 <aside aria-live="polite"><section class="rp"><b>RedotPay</b><span id="title"></span><strong id="total"></strong>
 <div>Total a comprar en Binance <b id="buy"></b></div><hr>
@@ -131,8 +157,58 @@ for(const id of ['red','bin'])document.getElementById(id).setAttribute('aria-pre
 document.getElementById('red').onclick=()=>{selectCard(false);update()};
 document.getElementById('bin').onclick=()=>{selectCard(true);update()};
 fields.forEach(x=>x.oninput=update);
-document.getElementById('reset').onclick=()=>{selectCard(false);fields[0].value='';fields[0].focus();update()};
+
 const $=id=>document.getElementById(id);
+const keyLog='miCompra.historial.v1';
+let memoryLog=[],volatileLog=false;
+function readLog(){
+ if(volatileLog)return memoryLog;
+ try{const data=JSON.parse(localStorage.getItem(keyLog)||'[]');return Array.isArray(data)?data.slice(0,10):[]}
+ catch{return memoryLog}
+}
+function writeLog(items){
+ memoryLog=items.slice(0,10);
+ try{localStorage.setItem(keyLog,JSON.stringify(memoryLog))}
+ catch{volatileLog=true}
+}
+function savePurchase(){
+ const bin=$('app').classList.contains('binance');
+ const [a,r,c,f,b]=fields.map(el=>parse(el.value));
+ if(!a||!r||(bin?b===null:c===null||f===null))return false;
+ const text=id=>$(id).textContent;
+ const item={id:Date.now(),card:bin?'Binance Card':'RedotPay',usd:fmt(a),rate:fmt(r),percent:fmt(bin?b:c),commission:text(bin?'bc':'card'),withdrawal:bin?'':text('fee'),total:text(bin?'bt':'cost'),budget:text(bin?'bt':'total'),usdt:text(bin?'bn':'buy'),left:bin?'':text('left')};
+ writeLog([item,...readLog()]);return true
+}
+function drawLog(){
+ const items=readLog(),list=$('entries');
+ list.replaceChildren();
+ $('clearLog').hidden=!items.length;
+ $('logInfo').textContent=(volatileLog?'Solo disponible durante esta sesión. ':'Guardado en este navegador. ')+'Son cálculos, no comprobantes de pago.';
+ if(!items.length)list.textContent='Aún no hay registros. Al pulsar «Nueva compra» se guardará el cálculo válido anterior.';
+ for(const item of items){
+ const row=document.createElement('details'),summary=document.createElement('summary');
+ const add=(parent,tag,content)=>{const el=document.createElement(tag);el.textContent=content;parent.append(el);return el};
+ const date=new Date(item.id).toLocaleString('es-BO',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+ add(summary,'span',date+' · '+item.card);
+ add(summary,'b',item.usd+' USD  ·  '+item.total);
+ row.append(summary);
+ for(const [label,value] of [['Precio del USDT',item.rate+' Bs'],['Tarjeta ('+item.percent+' %)',item.commission],['Compra P2P','0,07 USDT'],['Retiro',item.withdrawal],['Total a comprar',item.usdt],['Presupuesto',item.budget],['Saldo restante',item.left==='0,00 USDT'?'':item.left]]){
+ if(value){const line=add(row,'div',label);add(line,'b',value)}
+ }
+ add(row,'button','Eliminar registro').onclick=()=>{if(confirm('¿Eliminar este cálculo del historial?')){writeLog(readLog().filter(x=>x.id!==item.id));drawLog()}};
+ list.append(row)
+ }
+}
+$('showLog').onclick=()=>{drawLog();$('logDialog').showModal()};
+$('closeLog').onclick=()=>$('logDialog').close();
+$('clearLog').onclick=()=>{if(confirm('¿Borrar todo el historial de este navegador?')){writeLog([]);drawLog()}};
+$('reset').onclick=()=>{
+ const saved=savePurchase();
+ selectCard(false);fields[0].value='';fields[0].focus();update();
+ put('saveStatus',saved?(volatileLog?'Guardado solo en esta sesión':'Cálculo guardado en el historial'):'');
+};
+fields[0].addEventListener('input',()=>put('saveStatus',''));
+
 let automatic=true,loading=false,ref=null,last=0;
 function average(prices){
  if(!Array.isArray(prices)||prices.length!==5||prices.some(x=>!Number.isFinite(x)||x<=0))throw Error();
@@ -190,7 +266,7 @@ fields[1].oninput=()=>{automatic=false;update()};
 function check(){if(!document.hidden&&automatic&&Date.now()-last>=60000)refresh()}
 document.addEventListener('visibilitychange',check);
 setInterval(check,5000);
-function startPurchase(){
+function startPurchase(){put('saveStatus','');if($('logDialog').open)$('logDialog').close();
  fields.forEach(field=>field.value=field.defaultValue);
  selectCard(false);automatic=true;ref=null;update();refresh()
 }
