@@ -99,14 +99,14 @@ let charge=up(a*b,100n*S*cent);
 bin=r?up((a+charge+p)*r,S*cent):null;
 put('bt',bin?'Bs '+fmt(bin):'Sin precio en Bs');put('bc',fmt(charge)+' USDT');put('bn',fmt(a+charge+p)+' USDT')
 }
-put('title',!r?'Falta el precio en Bs':automatic&&reference&&!chosen?'Presupuesto estimado':pending?'Subtotal sin retiro':'Presupuesto para el envío');
+put('title',!r?'Falta el precio en Bs':automatic?'Presupuesto estimado':pending?'Subtotal sin retiro':'Presupuesto para el envío');
 if(!a||c===null||(!pending&&f===null)){
 for(let k of ['total','buy','price','card','net','fee','left','cost'])put(k,'—');
 put('msg',!r?'Ingresa el precio para calcular el total en Bs.':'Ingresa un monto y un precio mayores que cero. Usa números sin separador de miles y hasta 8 decimales.');return}
 try{localStorage.setItem('miCompra.v1',JSON.stringify([fields[1].value,fields[2].value]))}catch{}
 let card=up(a*c,100n*S*cent),net=a+card,cost=net+(f??0n),buy=!pending&&cost<5n*S?5n*S:cost;
 const bs=x=>r?'Bs '+fmt(up(x*r,S*cent)):'—',us=x=>fmt(x)+' USDT';
-if(automatic&&book&&chosen&&rq&&bq){const br=eligible(bq,book.offers)[0],rr=eligible(rq,book.offers)[0];if(br&&rr){const d=up((red+p)*parse(String(rr.price)),S*cent)-up(bq*parse(String(br.price)),S*cent);put('diff',d===0n?'Mismo costo con las mejores ofertas.':(d>0n?'Binance Card':'RedotPay')+' te ahorra Bs '+fmt(d>0n?d:-d)+' con la mejor oferta de cada tarjeta.')}}else if((!automatic||reference)&&!pending&&bin!=null){
+if(!pending&&bin!=null){
 let d=up((cost+p)*r,S*cent)-bin;
 put('diff',d===0n?'Ambas cuestan lo mismo.':(d>0n?'Binance Card':'RedotPay')+' te ahorra Bs '+fmt(d>0n?d:-d)+'.')
 }
@@ -122,16 +122,10 @@ document.getElementById('bin').onclick=()=>{selectCard(true);update()};
 fields.forEach(x=>x.oninput=update);
 document.getElementById('reset').onclick=()=>{selectCard(false);fields[0].value='';fields[0].focus();update()};
 const $=id=>document.getElementById(id);
-let reference=null,chosen=null,book=null,automatic=true,loading=false;
-const endpoint='/offers';
-function eligible(q,offers){
- if(!q)return [];
- return offers.filter(o=>{
- const price=parse(String(o.price)),toN=v=>parse(String(v));
- if(!price)return false;
- const bs=q*price;
- return q>=toN(o.low)&&q<=toN(o.high)&&q<=toN(o.available)&&bs>=toN(o.min)*S&&bs<=toN(o.limit)*S
- }).sort((x,y)=>x.price-y.price)
+let automatic=true,loading=false,ref=null,last=0;
+function average(prices){
+ if(!Array.isArray(prices)||prices.length!==5||prices.some(x=>!Number.isFinite(x)||x<=0))throw Error();
+ return (prices.map(x=>parse(String(x))).reduce((a,b)=>a+b,0n)+2n)/5n
 }
 function quote(){
  const [a,,c,f,b]=fields.map(x=>parse(x.value)),p=7n*cent;
@@ -140,46 +134,40 @@ function quote(){
  const rq=red?(red<5n*S?5n*S:red)+p:null;
  const bq=a&&b!==null?a+fee(b)+p:null;
  const active=$('app').classList.contains('binance'),q=active?bq:rq;
- const rows=eligible(q,book?.offers||[]),best=rows[0],top=rows.slice(0,5);
- chosen=best;
- const rate=best?.price||reference?.ask;
- if(automatic)fields[1].value=rate?rate.toFixed(2).replace('.',','):'';
- if(!best&&reference){
- put('offer','Referencia Binance P2P · '+reference.ask.toFixed(2).replace('.',',')+' Bs');
- put('needed',q?'Para comprar '+fmt(q)+' USDT':'Completa los datos de compra.');
- put('mean',book&&q?'Ninguna oferta consultada cubre tu compra.':'Sin verificar el saldo del vendedor ni Banco Económico.');
- put('seller','');put('stamp','CriptoYa · '+new Date(reference.time*1000).toLocaleString('es-BO'));
- put('mode',automatic?'Estimación con precio de referencia':'Usando tu precio manual');
- return {active,rq,bq,red}
- }
- put('mode',automatic&&best?'Precio automático':automatic?'Puedes ingresar el precio manualmente.':'Precio manual');
- put('needed',q?'Para comprar '+fmt(q)+' USDT'+(book?' · Banco Económico':''):'Completa el monto y las comisiones.');
- const num=(v,d=2)=>v.toFixed(d).replace('.',',');
- put('offer',best?'Mejor precio encontrado · '+num(best.price)+' Bs':loading?'Consultando precio…':!book?'Sin cotización. Actualiza o escribe el precio.':q?'Ninguna oferta cubre el total en una sola orden.':'');
- put('mean',best?(top.length===1?'Una oferta compatible':'Promedio de las '+top.length+' mejores · '+num(top.reduce((t,o)=>t+o.price,0)/top.length,4)+' Bs'):'');
- put('seller',best?best.name+' · '+num(best.available)+' USDT disponibles · Límites de '+num(best.min)+' a '+num(best.limit)+' Bs':'');
- put('stamp',book?'Consulta '+new Date(book.time).toLocaleTimeString('es-BO')+' · '+rows.length+' de '+book.offers.length+' compatibles'+(book.complete?'':' · muestra parcial'):'');
+ const five=ref?.prices;
+ if(automatic)fields[1].value=ref?fmt(ref.price):'';
+ put('offer',five?'Promedio de 5 ofertas · '+fmt(ref.price)+' Bs':ref?'CriptoYa · referencia individual':loading?'Consultando cinco precios…':'Sin cotización. Escribe un precio manual.');
+ put('mean',five?five.map(n=>fmt(parse(String(n)))).join('  ·  '):ref?'No se obtuvieron cinco ofertas. Este valor no es un promedio.':'');
+ put('stamp',ref?(five?'Binance P2P vía USDT Bolivia · '+ref.updated+' (Bolivia)':'CriptoYa · '+ref.updated):'');
+ put('mode',!automatic?'Usando tu precio manual':loading?'Actualizando…':ref?'Referencia sin filtro de banco ni monto':'');
+ put('needed',q?'Para comprar '+fmt(q)+' USDT':'');
  return {active,rq,bq,red}
 }
-async function refresh(){
- if(loading)return;
- loading=true;automatic=true;book=null;reference=null;update();
- const local=['127.0.0.1','localhost'].includes(location.hostname);
- const fallback=fetch('https://criptoya.com/api/binancep2p/USDT/BOB/0',{cache:'no-store',signal:AbortSignal.timeout(9000),referrerPolicy:'no-referrer'}).then(r=>r.json()).then(d=>{if(Number.isFinite(d.ask)&&d.ask>0&&Math.abs(Date.now()-d.time*1000)<600000)reference=d}).catch(()=>{});
- 
+async function refresh(manual=false){
+ if(manual)automatic=true;
+ if(loading||!automatic)return;
+ loading=true;last=Date.now();update();
+ const read=async url=>{
+ const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'});
+ if(!r.ok)throw Error();return r.json()
+ };
  try{
- if(!local)return;const res=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(20000)});
- const data=await res.json();
- if(!res.ok||!Array.isArray(data.offers)||Math.abs(Date.now()-data.time)>120000)throw Error();
- book=data;
- }catch{book=null}
- finally{await fallback;loading=false;update()}
+ const data=await read('https://micompra-p2p.jhonny-lora-justiniano.workers.dev/offers');
+ if(Math.abs(Date.now()-data.time)>180000)throw Error();
+ ref={price:average(data.prices),prices:data.prices,updated:data.updated};
+ }catch{
+ try{
+ const d=await read('https://criptoya.com/api/binancep2p/USDT/BOB/0');
+ if(!(d.ask>0)||Math.abs(Date.now()-d.time*1000)>600000)throw Error();
+ ref={price:parse(String(d.ask)),updated:new Date(d.time*1000).toLocaleTimeString('es-BO')}
+ }catch{ref=null}
+ }finally{loading=false;update()}
 }
-$('refresh').onclick=refresh;
+$('refresh').onclick=()=>refresh(true);
 fields[1].oninput=()=>{automatic=false;update()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&automatic&&Date.now()-(book?.time||reference?.time*1000||0)>60000)refresh()});
-setInterval(()=>{if((book&&Date.now()-book.time>90000)||(reference&&Date.now()-reference.time*1000>600000)){book=null;reference=null;if(automatic&&!document.hidden)refresh();else update()}},5000);
-
+function check(){if(!document.hidden&&automatic&&Date.now()-last>=60000)refresh()}
+document.addEventListener('visibilitychange',check);
+setInterval(check,5000);
 refresh()
 </script><script>
 if('serviceWorker' in navigator && location.protocol==='https:'){
