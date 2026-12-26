@@ -70,6 +70,14 @@ dialog #clearLog,dialog details button{color:#a13428}
 header{position:relative}#offline{margin-left:auto;color:#c75000;padding:0;width:40px;height:44px}#offline svg{padding:0;background:none;border-radius:0;vertical-align:middle}.dark #offline{color:#ffab57}#offline:not([hidden])~#theme{margin-left:0}
 #netHint{position:absolute;top:100%;right:0;max-width:280px;background:#233d36;color:white;border-radius:12px;font:500 14px/1.4 system-ui;padding:12px;z-index:5}
 @media(max-width:380px){header{gap:4px}#theme{padding:0 8px;font-size:13px}header>svg{width:34px;height:34px;padding:6px}}
+#rates{margin-top:18px;padding:22px 26px}#rates h2{font-size:19px;letter-spacing:-.4px;margin:0 0 16px}
+#rates ul{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;padding:0;margin:0;gap:12px}
+#rates li{font-size:14px;font-weight:600;padding:4px 0 4px 12px;border-left:3px solid #65ae8e}
+#rates li:last-child{border-color:#e7b638}
+#rates output,#rates small{display:block;font-variant-numeric:tabular-nums}
+#rates output{font-size:22px;font-weight:700;margin:5px 0;letter-spacing:-.5px}
+#rates small,#rates p{font-size:12px}#rates p{margin-top:16px}#rates a{color:inherit}
+@media(max-width:800px){#rates ul{grid-template-columns:repeat(2,1fr);gap:20px 8px}#rates{padding:18px 14px}#rates li{font-size:13px;padding-left:7px}#rates output{font-size:19px}}
 </style>
 <script>
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
@@ -115,7 +123,7 @@ renderTheme()
 <div id="remaining" hidden>Saldo después de pagar <b id="left"></b></div>
 <div style="color:white;font-weight:600">Costo de la compra con comisiones <b id="cost" style="color:#c2fa85"></b></div><p id="msg"></p></section>
 <section class="bc"><b>Binance Card</b>Presupuesto para la compra<strong id="bt"></strong><div>Compra en Amazon <b id="bp"></b></div><div>Comisión de conversión <b id="bc"></b></div><div>Comisión de compra P2P <b class="p2p">—</b></div><div>Total a comprar en Binance <b id="bn"></b></div><p id="bmsg"></p></section><div id="diff" style="color:#c2fa85"></div></aside></section>
-<footer><span class="bc">Binance Card supone un pago en USD desde Binance, sin retiro. Verifica el porcentaje en tu cuenta y las <a href="https://www.binance.com/en/support/faq/detail/f34b3138d61a4f79b594bb7290ac09b3">tarifas del programa global</a>. La disponibilidad depende del país.<br></span>Se supone que 1 USDT equivale a 1 USD, que la tarjeta cobra el porcentaje sobre la compra y que el retiro cuesta una cantidad fija en USDT. Se redondean hacia arriba la comisión de tarjeta y el presupuesto en Bs a dos decimales. El precio es orientativo. Confírmalo en Binance antes de comprar.</footer></main>
+<article id="rates"><h2>Tipos de cambio</h2><ul><li>Banco Económico<output id="rate-economico">—</output><small id="date-economico">Consultando…</small></li><li>Mercantil Santa Cruz<output id="rate-mercantil">—</output><small id="date-mercantil">Consultando…</small></li><li>Banco Ganadero<output id="rate-ganadero">—</output><small id="date-ganadero">Consultando…</small></li><li>Binance P2P<output id="rate-p2p">—</output><small id="date-p2p">Consultando…</small></li></ul><p>Venta de USD en <a href="https://www.dolarbluebolivia.click/bancos/" target="_blank" rel="noopener">pizarras bancarias</a> y compra de USDT en Binance P2P. Horas de Bolivia.</p></article><footer><span class="bc">Binance Card supone un pago en USD desde Binance, sin retiro. Verifica el porcentaje en tu cuenta y las <a href="https://www.binance.com/en/support/faq/detail/f34b3138d61a4f79b594bb7290ac09b3">tarifas del programa global</a>. La disponibilidad depende del país.<br></span>Se supone que 1 USDT equivale a 1 USD, que la tarjeta cobra el porcentaje sobre la compra y que el retiro cuesta una cantidad fija en USDT. Se redondean hacia arriba la comisión de tarjeta y el presupuesto en Bs a dos decimales. El precio es orientativo. Confírmalo en Binance antes de comprar.</footer></main>
 <script>
 const fields=[...document.querySelectorAll('input')], put=(id,v)=>document.getElementById(id).textContent=v;
 const S=100000000n, cent=S/100n;
@@ -273,7 +281,7 @@ async function refresh(manual=false){
   spin.effect.updateTiming({iterations:Math.max(1,Math.ceil((spin.currentTime||0)/turn))});
   await spin.finished.catch(()=>{});
  }
- if(job===current){current=null;loading=false;update()}
+ if(job===current){current=null;loading=false;showP2P(ref);update()}
  }
 }
 $('refresh').onclick=()=>refresh(true);
@@ -303,6 +311,43 @@ function startPurchase(){stopSync();offline.hidden=navigator.onLine;put('saveSta
  selectCard(false);automatic=true;ref=null;update();refresh()
 }
 window.addEventListener('pageshow',event=>{if(event.persisted)startPurchase()});
+
+const ratesBase='https://micompra-p2p.jhonny-lora-justiniano.workers.dev/';
+let bankLast=0,bankBusy=false,manualLast=0;
+function priceLine(id,value,when){
+ put('rate-'+id,value?'Bs '+value:'—');put('date-'+id,when)
+}
+function showP2P(data){
+ priceLine('p2p',data?.price?fmt(data.price):'',data?.price?(data.prices?'USDT · ':'Respaldo · ')+data.updated:'Sin datos')
+}
+async function getRates(path){
+ const response=await fetch(ratesBase+path,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(!response.ok)throw Error();return response.json()
+}
+async function board(){
+ if(document.hidden)return;
+ const ids=['economico','mercantil','ganadero'];
+ if(!navigator.onLine){for(const id of [...ids,'p2p'])priceLine(id,'','Sin conexión');bankLast=manualLast=0;return}
+ if(!automatic&&Date.now()-manualLast>=60000){
+ manualLast=Date.now();
+ getRates('offers').then(d=>{if(!automatic&&navigator.onLine)showP2P({price:average(d.prices),prices:d.prices,updated:d.updated})}).catch(()=>{if(!automatic)showP2P(null)})
+ }
+ if(bankBusy||Date.now()-bankLast<300000)return;
+ bankLast=Date.now();bankBusy=true;
+ try{
+ const {banks}=await getRates('banks');
+ const date=new Intl.DateTimeFormat('es-BO',{timeZone:'America/La_Paz',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ for(const id of ids){
+ const item=banks.find(x=>x.id===id);
+ if(!(item?.price>0&&Number.isFinite(item.price)&&item.at&&Number.isFinite(Date.parse(item.at)))){priceLine(id,'','Sin datos');continue}
+ priceLine(id,item.price.toFixed(2).replace('.',','),(item.status==='vigente'?'':'Anterior · ')+date.format(new Date(item.at)))
+ }
+ }catch{bankLast=Date.now()-240000;for(const id of ids)priceLine(id,'','Sin datos')}
+ finally{bankBusy=false}
+}
+window.addEventListener('online',board);window.addEventListener('offline',board);
+document.addEventListener('visibilitychange',board);setInterval(board,15000);
+board();
 startPurchase()
 </script><script>
 if('serviceWorker' in navigator && location.protocol==='https:'){
